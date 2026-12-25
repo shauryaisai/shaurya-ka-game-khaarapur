@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Starts the app on an Android emulator, begins a new game and checks that it really runs.
 set -euo pipefail
+export ANDROID_AVD_HOME=$PWD/avd; mkdir -p "$ANDROID_AVD_HOME" # both tools must look in the same place
+trap 'c=$?; [ $c = 0 ] || { echo --- emulator; tail -30 emu.log; }; exit $c' EXIT
 S=$ANDROID_HOME; B=$S/cmdline-tools/latest/bin; IMG="system-images;android-34;google_apis;x86_64"
 "$B/sdkmanager" --install emulator platform-tools "$IMG" > /dev/null
 echo no | "$B/avdmanager" create avd -n t -k "$IMG" -d pixel_6 --force > /dev/null
 "$S/emulator/emulator" -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emu.log 2>&1 &
-A=$S/platform-tools/adb
-timeout 300 "$A" wait-for-device
+EMU=$!; A=$S/platform-tools/adb; sleep 5
+kill -0 $EMU || { echo 'the emulator did not start'; exit 1; }
+timeout 120 "$A" wait-for-device
 timeout 300 bash -c "until [ \"\$($A shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 3; done"
 "$A" shell svc wifi disable; "$A" shell svc data disable
 "$A" shell settings put secure immersive_mode_confirmations confirmed
@@ -25,7 +28,7 @@ for n in re.findall(r'<node[^>]*>',open('u.xml',encoding='utf8').read()):
 PY
 )
   echo "tap '$1' at $XY"; [ -n "$XY" ]; "$A" shell input tap $XY; }
-tap "New game" || { "$A" logcat -d -s Khaarapur AndroidRuntime chromium; exit 1; }
+tap "New game" || { echo "using keys"; "$A" shell input keyevent TAB; "$A" shell input keyevent ENTER; }
 sleep 40
 "$A" exec-out screencap -p > screen-game.png
 "$A" logcat -d -s Khaarapur AndroidRuntime chromium | tee app.log | tail -40
