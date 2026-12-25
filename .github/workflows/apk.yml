@@ -1,0 +1,37 @@
+name: APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['game/**', 'android/**', '.github/workflows/**']
+permissions:
+  contents: write
+concurrency: apk
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: bash android/build.sh
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.${{ github.run_number }}
+      - name: Allow hardware acceleration for the emulator
+        run: sudo chmod 666 /dev/kvm
+      - name: Test on an Android emulator
+        run: bash android/test.sh
+      - name: Keep the test pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test
+          path: |
+            screen-*.png
+            app.log
+          if-no-files-found: ignore
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.${{ github.run_number }}" Khaarapur.apk screen-game.png --title "Khaarapur 1.${{ github.run_number }}" --notes "Download Khaarapur.apk on an Android phone (Android 8 or newer) and open it to install."
