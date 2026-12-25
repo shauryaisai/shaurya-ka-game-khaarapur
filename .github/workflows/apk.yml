@@ -11,6 +11,9 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v1.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
       - name: Build
@@ -18,6 +21,8 @@ jobs:
         env:
           VERSION_CODE: ${{ github.run_number }}
           VERSION_NAME: 1.${{ github.run_number }}
+      - name: Upload the APK
+        run: gh release create "$TAG" Khaarapur.apk --prerelease --title "Khaarapur 1.${{ github.run_number }}" --notes "Download Khaarapur.apk on an Android phone (Android 8 or newer) and open it to install."
       - name: Allow hardware acceleration for the emulator
         run: sudo chmod 666 /dev/kvm
       - name: Test on an Android emulator
@@ -31,7 +36,5 @@ jobs:
             screen-*.png
             app.log
           if-no-files-found: ignore
-      - name: Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "v1.${{ github.run_number }}" Khaarapur.apk screen-game.png --title "Khaarapur 1.${{ github.run_number }}" --notes "Download Khaarapur.apk on an Android phone (Android 8 or newer) and open it to install."
+      - name: Mark as tested
+        run: gh release upload "$TAG" screen-game.png && gh release edit "$TAG" --prerelease=false --latest
