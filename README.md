@@ -16,13 +16,17 @@ Walk around, drive scooters, autos, taxis, trucks, buses and the city metro trai
 | Shift | Push the stick fully | Run |
 | Mouse | Drag on the right side | Look around |
 | E | Car or door button | Enter or leave a vehicle, use a metro lift, board the train |
-| Space | Up arrow or (P) button | Jump, handbrake in a vehicle, or dodge in a fight |
+| Space | Up arrow or (P) button | Jump, climb (next to a wall or vehicle), handbrake in a vehicle, or dodge in a fight |
 | Left click | Fist button | Punch, or shoot with the slingshot |
 | Right click or X | Boot button | Kick |
 | M | Map button | Open the map |
 | P | Pause button | Pause, settings and the list of button symbols |
 
 In a fight, press dodge just before a punch lands (the ring under the opponent turns red), then hit back for a strong counter.
+
+## Climbing
+
+Press Space next to a building, container or vehicle to climb it. W and S go up and down, Space lets go. On a roof, press Space at the edge to climb down. You can ride on top of a moving vehicle. A long fall hurts.
 
 ## Crashes
 
@@ -47,7 +51,8 @@ The game is in `game`, the Android part in `android`. GitHub Actions builds the 
   - [Generic Town Bus](https://sketchfab.com/3d-models/14fe03d792914d51b6c6250b393c44fd) by own.guest
   - [Indian Express Train Passenger Compartment](https://sketchfab.com/3d-models/1e5e4bd92b3b4da092af1ee3c802d3d8) by Prabhu Ram
   - [Train](https://poly.pizza/m/7UGWg1k6Pwp) by Poly by Google
-- Fighting and getting up: motion capture from mocap.cs.cmu.edu, free for any use. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+- 3D lift cabin: [Elevator](https://poly.pizza/m/8Yfw9zU245s) by Poly by Google, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), simplified and given moving doors
+- Fighting, climbing and getting up: motion capture from mocap.cs.cmu.edu, free for any use. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 - Street props, jumping and getting in and out: KayKit by Kay Lousberg (CC0)
 - Surface photos: Poly Haven (CC0)
 - Hindi speech: Piper voices Pratham and Priyamvada, trained on AI4Bharat data (CC BY-NC-SA 4.0)
