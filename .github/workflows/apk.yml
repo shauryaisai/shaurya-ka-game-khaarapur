@@ -26,6 +26,7 @@ jobs:
       - name: Allow hardware acceleration for the emulator
         run: sudo chmod 666 /dev/kvm
       - name: Test on an Android emulator
+        timeout-minutes: 18
         run: bash android/test.sh
       - name: Add the test pictures
         if: always()
