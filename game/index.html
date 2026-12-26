@@ -1191,13 +1191,16 @@ const RY={hatch:1.5,taxi:1.62,sport:1.41,suv:1.82,cop:1.46,tempo:2.8,bus:2.65,au
 const HA=.6,GRIP={auto:[.30,.90,1.0,-.09],scoot:[.33,1.06,.25,-.09]}; /* handle bars: half width, height, z of the pivot, grips behind it */
 /* these models come with the front wheels already turned (radians): straighten them before they roll */
 const TOE={taxi:.4363,cop:.349,tempo:.4363};
-/* the steering wheel turns further than the arms can follow: the hands slide along the rim */
-const wheelA=c=>(c.st||0)*2.5,handA=c=>clamp((c.st||0)*1.15,-1.05,1.05);
+/* c.sa: how far the steering wheel is turned. Both hands hold the rim and turn with it; a hand that has gone too far lets go,
+   reaches back and takes a new hold while the other one keeps turning (o: hold on the rim, t: reaching, 0 to 1) */
+const wheelA=c=>c.sa??(c.st||0)*2.1;
+const handBase=k=>k?-1.2:1.2,handStep=(c,dt)=>{const w=(c.st||0)*2.1;if(c.sa==null)c.sa=w;c.sa+=clamp((w-c.sa)*min(1,dt*11),-5.5*dt,5.5*dt);const H=c.hn||(c.hn=[0,1].map(k=>({o:handBase(k)-c.sa,t:0,a:handBase(k)})));
+ H.forEach((h,k)=>{const b=handBase(k),q=H[1-k];if(h.t>0){h.t+=dt/.24;const v=smo(h.t);h.a=lerp(h.f,h.g+c.sa,v);if(h.t>=1){h.t=0;h.o=h.g}return}h.a=h.o+c.sa;const e=h.a-b,far=abs(e)>.72,idle=abs(c.sa)<.12&&abs(e)>.2;if((far||idle)&&(!q.t||abs(e)>1.35)){h.t=.001;h.f=h.a;h.g=b-(idle?0:sign1(e)*.5)-c.sa}})};
 /* where the wrists go: on the steering wheel or the handle bar, k 0 left, 1 right */
-const gripOf=(c,k)=>{const s=k?-1:1,g=GRIP[c.k];if(g){const a=(c.st||0)*HA,x=s*g[0],z=g[3];return[x*cos(a)+z*sin(a),g[1]+.03,g[2]-x*sin(a)+z*cos(a)]}const w=CM[c.k]?.sw;if(!w)return null;const f=s*1.2+handA(c),U=[0,cos(w[3]),sin(w[3])],r=w[4],h=cos(f)*r;return[w[0]+sin(f)*r,w[1]+U[1]*h+sin(w[3])*.05-.02,w[2]+U[2]*h-cos(w[3])*.05-.035]};
+const gripOf=(c,k)=>{const s=k?-1:1,g=GRIP[c.k];if(g){const a=(c.st||0)*HA,x=s*g[0],z=g[3];return[x*cos(a)+z*sin(a),g[1]+.03,g[2]-x*sin(a)+z*cos(a)]}const w=CM[c.k]?.sw;if(!w)return null;const hh=c.hn&&c.hn[k],f=hh?hh.a:s*1.2,up=.05+(hh&&hh.t?.075*sin(PI*min(1,hh.t)):0),U=[0,cos(w[3]),sin(w[3])],r=w[4],h=cos(f)*r;return[w[0]+sin(f)*r,w[1]+U[1]*h+sin(w[3])*up-.02,w[2]+U[2]*h-cos(w[3])*up-.035]};
 const rot3=(h,p,r=0)=>ax(aff(0,0,0,h,p,r)),RLS=aff(0,0,0,0,0,.1)[3]>0?1:-1;
 /* sitting still */
-const restRig=(c,q,drv,lk=0)=>{const[x,y,z,f,rc,b]=q;return{P:rot3(0,-b*.6),C:rot3(lk*.15,-b),H:rot3(lk,.02),hip:[x,y,z],ft:[[x+.11,f+.09,z+rc],[x-.11,f+.09,z+rc]],kp:[[.12,1,.45],[-.12,1,.45]],tf:[0,drv?.35:.0,1],hd:[0,1].map(k=>drv&&gripOf(c,k)||[x+(k?-.13:.13),y+.13,z+.33]),bag:false}};
+const restRig=(c,q,drv,lk=0)=>{const[x,y,z,f,rc,b]=q;const sa=drv&&c.hn?clamp(c.sa,-2.1,2.1):0;return{P:rot3(0,-b*.6),C:rot3(lk*.15+sa*.07,-b+abs(sa)*.035,RLS*sa*-.03),H:rot3(lk,.02),hip:[x,y,z],ft:[[x+.11,f+.09,z+rc],[x-.11,f+.09,z+rc]],kp:[[.12,1,.45],[-.12,1,.45]],tf:[0,drv?.35:.0,1],hd:[0,1].map(k=>drv&&gripOf(c,k)||[x+(k?-.13:.13),y+.13,z+.33]),bag:false}};
 const locOf=(c,x,z)=>{const a=x-c.x,b=z-c.z,S0=sin(c.h),C0=cos(c.h);return[a*C0-b*S0,a*S0+b*C0]},wld=(c,u,w)=>[c.x+u*cos(c.h)+w*sin(c.h),c.z-u*sin(c.h)+w*cos(c.h)];
 const rideInfo=(c,s,pas)=>{const k=c.k;let q=SE[k][pas?1:0]||SE[k][0];if(pas&&k=='auto')q=[q[0]*s,...q.slice(1)];const d=pas&&ER[k]||DR[k],W=d?d[0]:CT[k].w,ez=q[6]??q[2],x=q[0]*s<-.05;return{q,d,W,ez,x,key:d?(pas&&ER[k]?'e':'d')+(s>0?'L':'R'):'',su:s*(W+(k=='scoot'?.32:.42)),sw:d?d[3]-.2:k=='bus'?4.23:ez-.1,TE:k=='bus'?2.6:k=='scoot'?.8:(d?1.45:1.0)+(x?.45:0)}};
 const doorAmt=r=>{const t=tauOf(r);if(r.c.k=='bus')return smo((t-.02)/.35)*(1-smo((t-1.25)/.4));if(!r.i.d)return 0;return smo((t-.06)/.3)*(1-smo((t-1.08)/.3))};
@@ -1288,7 +1291,7 @@ const trainDraw=(draw,vis,e,far)=>{const T=TR;for(const[k,o,h]of TPART){const lc
   if(L.n&&vis(3,z,55))for(const p of L.L)person(p,p.u,PLF,z+p.v)})};/* spring body, brake lights, exhaust */
 /* springs: stiffness, damping, dive when braking, lean in turns, travel up to the stop (metres) */
 const SUS={hatch:[130,11,.0045,.0050,.035],sport:[190,16,.0028,.0030,.022],cop:[165,14,.0038,.0040,.03],taxi:[95,8.5,.0055,.0065,.035],suv:[100,9,.0056,.0066,.05],tempo:[62,6.5,.0068,.0100,.05],bus:[46,6,.0052,.0090,.055],auto:[110,9,.0060,.0070,.03],scoot:[130,9,.0050,0,.03]};
-const susp=(c,dt)=>{const f=c.vx*sin(c.h)+c.vz*cos(c.h),acc=clamp((f-(c.f0||0))/dt,-30,30),yaw=wrapA(c.h-(c.h0??c.h))/dt,live=c===P.car||c.ai;c.f0=f;c.h0=c.h;c.ac=lerp(c.ac||0,acc,.2);
+const susp=(c,dt)=>{const f=c.vx*sin(c.h)+c.vz*cos(c.h),acc=clamp((f-(c.f0||0))/dt,-30,30),yaw=wrapA(c.h-(c.h0??c.h))/dt,live=c===P.car||c.ai;c.f0=f;if(live&&CM[c.k]&&CM[c.k].sw&&dist(c,P)<40)handStep(c,dt);c.h0=c.h;c.ac=lerp(c.ac||0,acc,.2);
  /* each wheel follows the ground on its own spring; the body leans, dives and rolls above them and stops before a tyre reaches the wheel arch */
  const u=SUS[c.k]||SUS.hatch,w=c.wy||(c.wy=[0,0,0,0]),two=CT[c.k].two,WL=CM[c.k]?CM[c.k].w:null,on=WL&&!c.tb&&dist(c,P)<75;let wa=0,wp=0,wr=0;if(on){const S1=sin(c.h),C1=cos(c.h);let zz=0,xx=0;WL.forEach(([,x,,z],i)=>{const g=c.air>.05?-u[4]:clamp(gh(c.x+C1*x+S1*z,c.z-S1*x+C1*z)-(c.y-sin(c.p)*z+sin(c.r)*x),-.12,.15);w[i]+=(g-w[i])*min(1,dt*24);wa+=w[i]/WL.length;wp-=w[i]*z;wr+=w[i]*x;zz+=z*z;xx+=x*x});wp/=zz;wr=xx>.1?wr/xx:0}
  c.pv=(c.pv||0)+((clamp(-c.ac*u[2],-.075,.085)+wp-(c.sp||0))*u[0]-(c.pv||0)*u[1])*dt;c.sp=clamp((c.sp||0)+c.pv*dt,-.16,.16);
