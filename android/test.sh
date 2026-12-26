@@ -23,7 +23,13 @@ try install Khaarapur.apk
 try shell am start -W -n $APP/.MainActivity
 sleep 40
 shot screen-title.png
-try shell input tap 90 307 # New game
+# press New game until the game reports that it started; a slow emulator can turn a tap into a long press
+begun() { "$A" logcat -d -s Khaarapur | grep -q 'game started'; }
+for i in 1 2 3 4 5 6; do
+  if [ $((i % 2)) = 1 ]; then try shell input tap 90 307; else try shell input keyevent 61; try shell input keyevent 66; fi
+  for _ in 1 2 3 4 5; do sleep 3; begun && break 2; done
+done
+begun || { shot screen-game.png; echo 'the game never started'; exit 1; }
 sleep 30
 shot screen-game.png
 try shell input swipe 150 370 150 260 6000 # walk with the left stick
