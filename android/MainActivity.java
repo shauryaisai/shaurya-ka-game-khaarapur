@@ -1,10 +1,16 @@
 package io.github.shauryaisai.khaarapur;
 
 import android.app.Activity;
+import android.content.ContentValues;
 import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 import android.view.WindowManager;
@@ -19,7 +25,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 
 /** Shows the game full screen. Every file comes from inside the app, so it works without internet. */
 public class MainActivity extends Activity {
@@ -39,7 +48,7 @@ public class MainActivity extends Activity {
     s.setAllowFileAccess(false);
     s.setAllowContentAccess(false);
     s.setTextZoom(100);
-    web.addJavascriptInterface(new Haptic((Vibrator) getSystemService(VIBRATOR_SERVICE)), "Haptic");
+    web.addJavascriptInterface(new Haptic(this, (Vibrator) getSystemService(VIBRATOR_SERVICE)), "Haptic");
     web.setWebChromeClient(new WebChromeClient() {
       @Override public boolean onConsoleMessage(ConsoleMessage m) {
         Log.i("Khaarapur", m.messageLevel() + " " + m.message() + " @" + m.lineNumber());
@@ -68,11 +77,32 @@ public class MainActivity extends Activity {
 
   /** The game calls this for crashes, blows, blasts and button presses. Only files from this app are ever loaded. */
   private static final class Haptic {
+    private final Activity a;
     private final Vibrator v;
-    Haptic(Vibrator v) { this.v = v; }
+    Haptic(Activity a, Vibrator v) { this.a = a; this.v = v; }
     @JavascriptInterface public void buzz(int ms, int strength) {
       if (v == null || !v.hasVibrator()) return;
       v.vibrate(VibrationEffect.createOneShot(Math.max(1, Math.min(ms, 500)), Math.max(1, Math.min(strength, 255))));
+    }
+    /** Saves a picture from the camera in the game. On Android 8 and 9 it goes to the folder of the app, which needs no permission. */
+    @JavascriptInterface public void photo(String data, String name) {
+      try {
+        byte[] b = Base64.decode(data, Base64.DEFAULT);
+        String n = name.replaceAll("[^A-Za-z0-9._-]", "");
+        if (Build.VERSION.SDK_INT >= 29) {
+          ContentValues c = new ContentValues();
+          c.put(MediaStore.MediaColumns.DISPLAY_NAME, n);
+          c.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
+          c.put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/Shahdara");
+          Uri u = a.getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, c);
+          if (u == null) throw new IOException("no place for the picture");
+          try (OutputStream o = a.getContentResolver().openOutputStream(u)) { o.write(b); }
+        } else {
+          try (OutputStream o = new FileOutputStream(new File(a.getExternalFilesDir(Environment.DIRECTORY_PICTURES), n))) { o.write(b); }
+        }
+      } catch (Exception e) {
+        Log.e("Khaarapur", "photo not saved", e);
+      }
     }
   }
 

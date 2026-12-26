@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.shauryaisai.khaarapur">
   <uses-permission android:name="android.permission.VIBRATE"/>
   <uses-feature android:glEsVersion="0x00020000" android:required="true"/>
-  <application android:label="Khaarapur" android:icon="@mipmap/icon" android:isGame="true" android:appCategory="game"
+  <application android:label="Shahdara" android:icon="@mipmap/icon" android:isGame="true" android:appCategory="game"
       android:allowBackup="true" android:hardwareAccelerated="true" android:largeHeap="true"
       android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
